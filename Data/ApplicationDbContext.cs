@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using UniversityPortal.API.Models;
 
 namespace UniversityPortal.API.Data
@@ -21,7 +21,7 @@ namespace UniversityPortal.API.Data
         public DbSet<TeacherAssignment> TeacherAssignments { get; set; }
         public DbSet<Room> Rooms { get; set; }
         public DbSet<TimeSlot> TimeSlots { get; set; }
-
+        public DbSet<Announcement> Announcements { get; set; }
         public DbSet<Student> Students { get; set; }
         public DbSet<Section> Sections { get; set; }
         public DbSet<StudentRegistration> StudentRegistrations { get; set; }
@@ -345,6 +345,9 @@ namespace UniversityPortal.API.Data
                 .HasForeignKey(cs => cs.TeacherAssignmentId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            modelBuilder.Entity<Announcement>()
+    .Property(a => a.TargetRole)
+    .HasColumnType("target_role"); // 👈 Tells EF Core to cast the string to the Postgres ENUM
             // ==========================================
             // 11. FEE MODULE RELATIONSHIPS
             // ==========================================
