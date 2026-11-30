@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UniversityPortal.API.Data;
 using UniversityPortal.API.Models;
@@ -222,6 +222,40 @@ namespace UniversityPortal.API.Controllers
                 .ToListAsync();
 
             Console.WriteLine($"[TIMETABLE] → returning {schedule.Count} rows");
+            return Ok(schedule);
+        }
+
+        // GET: api/timetables/teacher-timetable
+        [HttpGet("teacher-timetable")]
+        [RoleRequirementFilter("teacher")]
+        public async Task<IActionResult> GetTeacherTimetable()
+        {
+            var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
+            if (!Guid.TryParse(userIdStr, out Guid userId)) return Unauthorized();
+
+            var teacher = await _context.Teachers.FirstOrDefaultAsync(t => t.ProfileId == userId);
+            if (teacher == null) return Ok(new List<object>());
+
+            var schedule = await _context.Timetables
+                .Include(t => t.Room)
+                .Include(t => t.TeacherAssignment).ThenInclude(ta => ta.ProgramCourse).ThenInclude(pc => pc.Course)
+                .Include(t => t.TeacherAssignment).ThenInclude(ta => ta.ProgramCourse).ThenInclude(pc => pc.Program)
+                .Include(t => t.TeacherAssignment).ThenInclude(ta => ta.ProgramCourse).ThenInclude(pc => pc.Batch)
+                .Where(t => t.TeacherAssignment.TeacherId == teacher.Id)
+                .Select(t => new
+                {
+                    id = t.Id,
+                    dayOfWeek = t.DayOfWeek,
+                    timeSlot = t.TimeSlot,
+                    roomName = t.Room != null ? t.Room.RoomNumber : "—",
+                    courseCode = t.TeacherAssignment.ProgramCourse.Course.Code,
+                    courseName = t.TeacherAssignment.ProgramCourse.Course.Name,
+                    programName = t.TeacherAssignment.ProgramCourse.Program.Name,
+                    batchName = t.TeacherAssignment.ProgramCourse.Batch.Name,
+                    section = t.TeacherAssignment.SectionName
+                })
+                .ToListAsync();
+
             return Ok(schedule);
         }
 
